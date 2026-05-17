@@ -21,6 +21,7 @@ export const useGameStore = defineStore('game', {
     // Timing
     startTime: null,
     totalPlayTime: 0, // in seconds
+    lastTimeCheck: null,
 
     // Hints
     hintsUsed: 0,
@@ -81,6 +82,7 @@ export const useGameStore = defineStore('game', {
       this.collectedItems = []
       this.completedScenes = []
       this.startTime = Date.now()
+      this.lastTimeCheck = Date.now()
       this.totalPlayTime = 0
       this.hintsUsed = 0
       this.isPlaying = true
@@ -146,6 +148,9 @@ export const useGameStore = defineStore('game', {
      */
     togglePause() {
       this.isPaused = !this.isPaused
+      if (!this.isPaused) {
+        this.lastTimeCheck = Date.now()
+      }
     },
 
     /**
@@ -162,8 +167,15 @@ export const useGameStore = defineStore('game', {
      * Update total play time from start
      */
     updatePlayTime() {
-      if (this.startTime) {
-        this.totalPlayTime = Math.floor((Date.now() - this.startTime) / 1000)
+      if (this.isPlaying && !this.isPaused && this.lastTimeCheck) {
+        const now = Date.now()
+        const elapsedSecs = Math.floor((now - this.lastTimeCheck) / 1000)
+        if (elapsedSecs > 0) {
+          this.totalPlayTime += elapsedSecs
+          this.lastTimeCheck += elapsedSecs * 1000
+        }
+      } else {
+        this.lastTimeCheck = Date.now()
       }
     },
 
@@ -208,6 +220,7 @@ export const useGameStore = defineStore('game', {
         this.completedScenes = data.completedScenes ?? []
         this.startTime = data.startTime
         this.totalPlayTime = data.totalPlayTime ?? 0
+        this.lastTimeCheck = Date.now()
         this.hintsUsed = data.hintsUsed ?? 0
         this.isPlaying = data.isPlaying ?? false
         this.isGameComplete = data.isGameComplete ?? false

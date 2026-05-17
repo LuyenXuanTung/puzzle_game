@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300">
+  <defs>
+    <filter id="paper-texture">
+      <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="5" result="noise"/>
+      <feDiffuseLighting in="noise" lighting-color="#d4c5a0" surfaceScale="2">
+        <feDistantLight azimuth="45" elevation="55"/>
+      </feDiffuseLighting>
+    </filter>
+    <filter id="old-paper">
+      <feGaussianBlur stdDeviation="0.5"/>
+    </filter>
+  </defs>
+  
+  <!-- Paper background -->
+  <rect width="400" height="300" rx="8" fill="#d4c5a0" opacity="0.95"/>
+  <rect width="400" height="300" rx="8" fill="url(#paper-texture)" opacity="0.3"/>
+  
+  <!-- Stain marks -->
+  <circle cx="50" cy="40" r="30" fill="#b8a080" opacity="0.2"/>
+  <circle cx="350" cy="250" r="25" fill="#a89070" opacity="0.15"/>
+  
+  <!-- Torn edges effect -->
+  <rect x="5" y="5" width="390" height="290" rx="4" fill="none" stroke="#b8a080" stroke-width="1" stroke-dasharray="8,4"/>
+  
+  <!-- Header text -->
+  <text x="200" y="60" text-anchor="middle" font-family="Georgia, serif" font-size="18" fill="#5a4a3a" font-style="italic">
+    Ghi nhớ mật mã:
+  </text>
+  
+  <!-- Code numbers - large and prominent -->
+  <text x="200" y="140" text-anchor="middle" font-family="'Courier New', monospace" font-size="72" fill="#3a2a1a" font-weight="bold" letter-spacing="20">
+    4721
+  </text>
+  
+  <!-- Dashes between numbers -->
+  <text x="200" y="175" text-anchor="middle" font-family="'Courier New', monospace" font-size="24" fill="#6a5a4a" letter-spacing="48">
+    - - - -
+  </text>
+  
+  <!-- Bottom note -->
+  <text x="200" y="230" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#7a6a5a" font-style="italic">
+    "Đừng quên, nếu không sẽ mãi mãi"
+  </text>
+  <text x="200" y="255" text-anchor="middle" font-family="Georgia, serif" font-size="14" fill="#7a6a5a" font-style="italic">
+    "bị nhốt trong bóng tối..."
+  </text>
+  
+  <!-- Decorative line -->
+  <line x1="100" y1="200" x2="300" y2="200" stroke="#a8987a" stroke-width="0.5"/>
+</svg>

@@ -1,0 +1,100 @@
+{
+  "scene_id": "room_01",
+  "title": "Căn Phòng Tối",
+  "background_image": "/assets/images/dark_room.jpg",
+  "ambient_text": "Bạn tỉnh dậy trong một căn phòng tối om. Không khí lạnh lẽo và ẩm ướt. Dường như có thứ gì đó trên bàn...",
+  "objects": [
+    {
+      "id": "flashlight",
+      "type": "collectible",
+      "name": "Đèn pin",
+      "description": "Một chiếc đèn pin cũ nhưng vẫn còn hoạt động.",
+      "position": { "x": 35, "y": 55, "width": 6, "height": 6 },
+      "sprite": "/assets/items/flashlight.png",
+      "tooltip": "Có thứ gì đó trên bàn...",
+      "visible_condition": null,
+      "on_collect": {
+        "action": "add_to_inventory",
+        "item": {
+          "id": "flashlight",
+          "name": "Đèn pin",
+          "description": "Chiếc đèn pin cũ. Bật nó lên để soi sáng căn phòng.",
+          "icon": "🔦"
+        }
+      }
+    },
+    {
+      "id": "light_switch",
+      "type": "interactable",
+      "name": "Công tắc đèn",
+      "position": { "x": 15, "y": 40, "width": 5, "height": 8 },
+      "sprite": null,
+      "tooltip": "Một công tắc trên tường",
+      "visible_condition": null,
+      "required_item": "flashlight",
+      "on_success": {
+        "action": "multi",
+        "actions": [
+          { "action": "set_flag", "key": "light_on", "value": true },
+          { "action": "remove_from_inventory", "item_id": "flashlight" },
+          { "action": "show_message", "text": "Bạn dùng đèn pin soi thấy công tắc và bật đèn lên. Căn phòng sáng hơn, bạn nhìn thấy một mảnh giấy dưới gối." },
+          { "action": "toggle_object_visibility", "target_id": "note_paper", "visible": true }
+        ]
+      },
+      "on_fail": {
+        "action": "show_message",
+        "text": "Quá tối, bạn không thể nhìn thấy gì. Cần tìm nguồn sáng..."
+      }
+    },
+    {
+      "id": "note_paper",
+      "type": "inspectable",
+      "name": "Mảnh giấy bí ẩn",
+      "position": { "x": 60, "y": 65, "width": 7, "height": 5 },
+      "sprite": "/assets/items/note.png",
+      "tooltip": "Một mảnh giấy cũ kỹ dưới gối",
+      "visible_condition": "light_on",
+      "on_interact": {
+        "action": "multi",
+        "actions": [
+          { "action": "show_image", "image": "/assets/clues/note_code.png", "caption": "Mảnh giấy ghi: 4 - 7 - 2 - 1" },
+          { "action": "set_flag", "key": "read_note", "value": true }
+        ]
+      }
+    },
+    {
+      "id": "door_main",
+      "type": "interactable",
+      "name": "Cửa ra vào",
+      "position": { "x": 80, "y": 20, "width": 12, "height": 45 },
+      "sprite": null,
+      "tooltip": "Cửa ra vào — có ổ khóa số",
+      "visible_condition": null,
+      "required_item": null,
+      "on_interact": {
+        "action": "show_input",
+        "input_type": "code_lock",
+        "prompt": "Nhập mã 4 số để mở khóa:",
+        "answer": "4721",
+        "on_correct": {
+          "action": "multi",
+          "actions": [
+            { "action": "set_flag", "key": "door_unlocked", "value": true },
+            { "action": "show_message", "text": "🎉 Cửa mở ra! Bạn thoát khỏi căn phòng tối!" },
+            { "action": "win_level" }
+          ]
+        },
+        "on_wrong": {
+          "action": "show_message",
+          "text": "❌ Sai mã. Ổ khóa không mở. Thử tìm thêm manh mối..."
+        }
+      }
+    }
+  ],
+  "hints": [
+    "Hãy tìm kiếm xung quanh bàn — có thể có thứ gì đó hữu ích.",
+    "Dùng đèn pin để soi sáng và tìm công tắc đèn.",
+    "Mật mã nằm trên mảnh giấy dưới gối: 4-7-2-1"
+  ],
+  "next_scene": "library_01"
+}

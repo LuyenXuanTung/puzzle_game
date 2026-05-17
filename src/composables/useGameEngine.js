@@ -1,6 +1,7 @@
 import { ref, reactive, shallowRef } from 'vue'
 import { useGameStore } from '@/stores/gameStore'
 import { useInventoryStore } from '@/stores/inventoryStore'
+import { useAudio } from './useAudio'
 
 /**
  * Central game engine composable.
@@ -71,11 +72,20 @@ export function useGameEngine() {
   }
 
   /**
-   * Restore object visibility based on saved game flags.
+   * Restore object visibility based on saved game flags + persisted overrides.
    * Objects with visible_condition are shown/hidden based on flag state.
+   * Previously saved visibility overrides from gameStore are also restored.
    */
   function restoreVisibility(sceneData) {
     if (!sceneData?.objects) return
+
+    // First restore from persisted visibility overrides
+    const savedOverrides = gameStore.visibilityOverrides || {}
+    for (const [key, val] of Object.entries(savedOverrides)) {
+      visibilityOverrides[key] = val
+    }
+
+    // Then update based on flag conditions
     for (const obj of sceneData.objects) {
       if (obj.visible_condition) {
         const flagValue = gameStore.getFlag(obj.visible_condition)
@@ -191,6 +201,8 @@ export function useGameEngine() {
     }
   }
 
+  const { playCollect, playSuccess, playWinGame } = useAudio()
+
   // ═══════════════════════════════════════════
   // ACTION DISPATCHER
   // ═══════════════════════════════════════════
@@ -214,6 +226,7 @@ export function useGameEngine() {
       case 'add_to_inventory':
         if (action.item) {
           inventoryStore.addItem(action.item)
+          playCollect()
         }
         break
 
@@ -231,7 +244,10 @@ export function useGameEngine() {
 
       case 'toggle_object_visibility':
         if (action.target_id !== undefined) {
-          visibilityOverrides[action.target_id] = action.visible !== false
+          const vis = action.visible !== false
+          visibilityOverrides[action.target_id] = vis
+          // Persist to gameStore for save/load
+          gameStore.setVisibilityOverride(action.target_id, vis)
         }
         break
 
@@ -262,6 +278,11 @@ export function useGameEngine() {
 
       case 'win_level':
         winLevel()
+        if (currentScene.value && !currentScene.value.next_scene) {
+          playWinGame()
+        } else {
+          playSuccess()
+        }
         break
 
       case 'multi':
@@ -275,6 +296,45 @@ export function useGameEngine() {
 
       case 'play_animation':
         // Handled by individual components via events
+        break
+
+      case 'check_inventory':
+        // Check if an item is in inventory, then branch
+        if (action.item_id) {
+          const hasIt = inventoryStore.hasItem(action.item_id)
+          if (hasIt && action.on_true) {
+            executeAction(action.on_true)
+          } else if (!hasIt && action.on_false) {
+            executeAction(action.on_false)
+          }
+        }
+        break
+
+      case 'check_inventory_all':
+        // Check if ALL listed items are in inventory
+        if (Array.isArray(action.item_ids)) {
+          const hasAll = action.item_ids.every(id => inventoryStore.hasItem(id))
+          if (hasAll && action.on_true) {
+            executeAction(action.on_true)
+          } else if (!hasAll && action.on_false) {
+            executeAction(action.on_false)
+          }
+        }
+        break
+
+      case 'combine_items':
+        // Combine two items into a new item
+        if (action.item_ids && action.result_item) {
+          const hasAll = action.item_ids.every(id => inventoryStore.hasItem(id))
+          if (hasAll) {
+            action.item_ids.forEach(id => inventoryStore.removeItem(id))
+            inventoryStore.addItem(action.result_item)
+            playCollect()
+            if (action.on_success) executeAction(action.on_success)
+          } else {
+            if (action.on_fail) executeAction(action.on_fail)
+          }
+        }
         break
 
       default:
@@ -331,20 +391,33 @@ export function useGameEngine() {
       prompt: config.prompt || 'Nhập đáp án:',
       inputType: config.input_type || 'text',
       answer: config.answer,
+      expectedItems: config.expected_items,
+      slots: config.slots,
       onCorrect: config.on_correct,
       onWrong: config.on_wrong,
     }
   }
 
   /**
-   * Handle code lock submission (called from CodeLockInput component).
+   * Handle code lock or slot puzzle submission.
    */
   function handleInputSubmit(userAnswer) {
     if (!activeInput.value) return false
 
     const config = activeInput.value
-    const correct = String(userAnswer).trim().toLowerCase() ===
-                    String(config.answer).trim().toLowerCase()
+    let correct = false
+
+    if (config.inputType === 'slot_puzzle') {
+      const expected = config.expectedItems || config.answer
+      if (Array.isArray(expected) && Array.isArray(userAnswer)) {
+        if (expected.length === userAnswer.length) {
+          correct = expected.every((val, i) => val === userAnswer[i])
+        }
+      }
+    } else {
+      correct = String(userAnswer).trim().toLowerCase() ===
+                String(config.answer).trim().toLowerCase()
+    }
 
     if (correct) {
       activeInput.value = null
@@ -374,6 +447,32 @@ export function useGameEngine() {
     isLevelComplete.value = true
     if (currentScene.value) {
       gameStore.markSceneComplete(currentScene.value.scene_id)
+
+      // Save best time for this scene
+      const sceneId = currentScene.value.scene_id
+      const currentTime = gameStore.totalPlayTime
+      try {
+        const key = `escape_shadows_best_${sceneId}`
+        const existing = localStorage.getItem(key)
+        if (existing) {
+          const data = JSON.parse(existing)
+          if (currentTime < data.time) {
+            localStorage.setItem(key, JSON.stringify({
+              time: currentTime,
+              hints: gameStore.hintsUsed,
+              date: Date.now(),
+            }))
+          }
+        } else {
+          localStorage.setItem(key, JSON.stringify({
+            time: currentTime,
+            hints: gameStore.hintsUsed,
+            date: Date.now(),
+          }))
+        }
+      } catch (e) {
+        console.warn('Failed to save best time:', e)
+      }
     }
     gameStore.updatePlayTime()
     gameStore.saveToLocalStorage()

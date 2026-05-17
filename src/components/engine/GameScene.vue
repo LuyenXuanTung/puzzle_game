@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import SceneObject from './SceneObject.vue'
 
 const props = defineProps({
@@ -16,6 +16,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['object-click'])
+
+const showAmbientText = ref(false)
+let ambientTimer = null
 
 /**
  * Background style: either an image or a gradient fallback.
@@ -46,6 +49,23 @@ const visibleObjects = computed(() => {
 function onObjectClick(obj) {
   emit('object-click', obj)
 }
+
+// Auto-show & auto-hide ambient text
+watch(
+  () => props.sceneData?.scene_id,
+  () => {
+    if (ambientTimer) clearTimeout(ambientTimer)
+    if (props.sceneData?.ambient_text) {
+      showAmbientText.value = true
+      ambientTimer = setTimeout(() => {
+        showAmbientText.value = false
+      }, 6000)
+    } else {
+      showAmbientText.value = false
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>
@@ -57,23 +77,24 @@ function onObjectClick(obj) {
       :style="backgroundStyle"
     ></div>
 
+    <!-- Dark overlay for atmosphere -->
+    <div class="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-black/20 pointer-events-none"></div>
+
     <!-- Vignette Overlay -->
     <div class="absolute inset-0 vignette pointer-events-none z-[1]"></div>
 
     <!-- Scanline Effect (subtle) -->
-    <div class="absolute inset-0 scanlines pointer-events-none z-[1] opacity-30"></div>
+    <div class="absolute inset-0 scanlines pointer-events-none z-[1] opacity-20"></div>
 
-    <!-- Ambient Text (scene description) -->
-    <Transition name="fade">
+    <!-- Ambient Text (auto-fades after 6s) -->
+    <Transition name="ambient">
       <div
-        v-if="sceneData.ambient_text"
-        class="absolute top-6 left-1/2 -translate-x-1/2 z-[5]
-               max-w-xl text-center px-6 py-3 rounded-xl
-               bg-black/40 backdrop-blur-sm border border-white/5
-               text-fog-300 text-sm italic leading-relaxed
-               animate-fade-in-slow pointer-events-none"
+        v-if="showAmbientText && sceneData.ambient_text"
+        class="ambient-text-bar"
       >
-        {{ sceneData.ambient_text }}
+        <div class="ambient-text-inner">
+          {{ sceneData.ambient_text }}
+        </div>
       </div>
     </Transition>
 
@@ -88,3 +109,47 @@ function onObjectClick(obj) {
     </div>
   </div>
 </template>
+
+<style scoped>
+.ambient-text-bar {
+  position: absolute;
+  bottom: 90px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: 600px;
+  width: calc(100% - 48px);
+  pointer-events: none;
+}
+
+.ambient-text-inner {
+  text-align: center;
+  padding: 12px 24px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #b8b0c8;
+  font-size: 14px;
+  font-style: italic;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* Ambient text transitions */
+.ambient-enter-active {
+  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ambient-leave-active {
+  transition: all 1.2s ease-out;
+}
+.ambient-enter-from {
+  opacity: 0;
+  transform: translateX(-50%) translateY(12px);
+}
+.ambient-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-6px);
+}
+</style>

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed } from 'vue'
+import { useAudio } from '@/composables/useAudio'
 
 const props = defineProps({
   /** Object data from JSON scene definition */
@@ -9,11 +10,13 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['click'])
+const emit = defineEmits(['click', 'hover'])
+const { playClick, playError, playHover } = useAudio()
 
 const isHovered = ref(false)
 const showTooltip = ref(false)
 const isCollectAnimating = ref(false)
+const isRippling = ref(false)
 
 let tooltipTimer = null
 
@@ -71,11 +74,23 @@ const cursorStyle = computed(() => {
   }
 })
 
+/**
+ * Color accent per type for hover ring.
+ */
+const ringColor = computed(() => {
+  switch (props.objectData.type) {
+    case 'collectible': return 'rgba(246, 152, 16, 0.5)'
+    case 'inspectable': return 'rgba(103, 58, 183, 0.5)'
+    case 'interactable': return 'rgba(180, 190, 210, 0.3)'
+    default: return 'rgba(180, 190, 210, 0.3)'
+  }
+})
+
 function onMouseEnter() {
   isHovered.value = true
   tooltipTimer = setTimeout(() => {
     showTooltip.value = true
-  }, 400)
+  }, 350)
 }
 
 function onMouseLeave() {
@@ -85,6 +100,23 @@ function onMouseLeave() {
 }
 
 function onClick() {
+  if (props.selectedItemId && props.config.required_item) {
+    if (props.selectedItemId !== props.config.required_item) {
+      // Wrong item interaction -> error sound
+      playError()
+    } else {
+      // Correct item
+      playClick()
+    }
+  } else {
+    // Normal interaction
+    playClick()
+  }
+
+  // Ripple effect
+  isRippling.value = true
+  setTimeout(() => { isRippling.value = false }, 500)
+
   // Collectible collect animation
   if (props.objectData.type === 'collectible') {
     isCollectAnimating.value = true
@@ -94,6 +126,21 @@ function onClick() {
   } else {
     emit('click')
   }
+}
+
+// Touch support
+function onTouchStart() {
+  isHovered.value = true
+  showTooltip.value = true
+}
+
+function onTouchEnd(e) {
+  e.preventDefault()
+  onClick()
+  setTimeout(() => {
+    isHovered.value = false
+    showTooltip.value = false
+  }, 600)
 }
 </script>
 
@@ -105,17 +152,34 @@ function onClick() {
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
     @click.stop="onClick"
+    @touchstart.passive="onTouchStart"
+    @touchend="onTouchEnd"
   >
-    <!-- Hitbox visual indicator (debug/hover state) -->
+    <!-- Hover ring effect -->
     <div
-      class="absolute inset-0 rounded-lg transition-all duration-300"
+      class="absolute inset-0 rounded-lg transition-all duration-300 overflow-hidden"
       :class="{
-        'bg-mystic-400/10 border border-mystic-400/30': isHovered && objectData.type === 'collectible',
-        'bg-phantom-400/10 border border-phantom-400/30': isHovered && objectData.type === 'inspectable',
-        'bg-fog-400/5 border border-fog-400/20': isHovered && objectData.type === 'interactable',
         'animate-collect': isCollectAnimating,
       }"
+      @mouseenter="playHover"
     >
+      <!-- Hover glow border -->
+      <div
+        v-if="isHovered"
+        class="absolute inset-0 rounded-lg animate-fade-in"
+        :style="{
+          boxShadow: `inset 0 0 20px ${ringColor}, 0 0 12px ${ringColor}`,
+          border: `1px solid ${ringColor}`,
+        }"
+      ></div>
+
+      <!-- Click ripple -->
+      <div
+        v-if="isRippling"
+        class="absolute inset-0 rounded-lg ripple-ring"
+        :style="{ borderColor: ringColor }"
+      ></div>
+
       <!-- Sprite image if provided -->
       <img
         v-if="objectData.sprite"
@@ -126,23 +190,81 @@ function onClick() {
         draggable="false"
       />
 
-      <!-- Type icon if no sprite -->
+      <!-- Type icon if no sprite (only on hover) -->
       <div
         v-else-if="isHovered && typeIcon"
-        class="absolute inset-0 flex items-center justify-center text-2xl animate-scale-in opacity-70"
+        class="absolute inset-0 flex items-center justify-center text-2xl animate-scale-in"
+        style="opacity: 0.75;"
       >
         {{ typeIcon }}
       </div>
     </div>
 
     <!-- Tooltip -->
-    <Transition name="fade">
+    <Transition name="tooltip">
       <div
         v-if="showTooltip && objectData.tooltip"
-        class="tooltip -top-10 left-1/2 -translate-x-1/2 whitespace-nowrap"
+        class="scene-tooltip"
       >
-        {{ objectData.tooltip }}
+        <span class="scene-tooltip__text">{{ objectData.tooltip }}</span>
       </div>
     </Transition>
   </div>
 </template>
+
+<style scoped>
+.scene-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 50;
+  pointer-events: none;
+}
+
+.scene-tooltip__text {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  background: rgba(10, 17, 40, 0.92);
+  border: 1px solid rgba(103, 58, 183, 0.25);
+  color: #d1c4e9;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+}
+
+/* Tooltip transition */
+.tooltip-enter-active {
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.tooltip-leave-active {
+  transition: all 0.15s ease-in;
+}
+.tooltip-enter-from {
+  opacity: 0;
+  transform: translateX(-50%) translateY(4px) scale(0.95);
+}
+.tooltip-leave-to {
+  opacity: 0;
+  transform: translateX(-50%) translateY(2px);
+}
+
+/* Ripple ring animation */
+.ripple-ring {
+  border: 2px solid;
+  animation: rippleExpand 0.5s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+</style>

@@ -1,0 +1,210 @@
+{
+  "scene_id": "lab_01",
+  "title": "Phòng Thí Nghiệm",
+  "background_image": "/assets/images/lab.png",
+  "ambient_text": "Bạn bước vào phòng thí nghiệm. Ánh đèn neon nhấp nháy, máy móc vo ve. Một cổng portal khổng lồ đứng im lặng ở cuối phòng...",
+  "objects": [
+    {
+      "id": "blue_chemical",
+      "type": "collectible",
+      "name": "Bình hóa chất Xanh",
+      "description": "Bình hóa chất phát sáng xanh dương.",
+      "position": { "x": 15, "y": 40, "width": 6, "height": 10 },
+      "sprite": null,
+      "tooltip": "Bình hóa chất phát sáng xanh",
+      "visible_condition": null,
+      "on_collect": {
+        "action": "multi",
+        "actions": [
+          {
+            "action": "add_to_inventory",
+            "item": {
+              "id": "blue_chemical",
+              "name": "Hóa chất Xanh",
+              "description": "Dung dịch xanh dương phát sáng. Có thể pha chế với thứ khác?",
+              "icon": "🧪"
+            }
+          },
+          { "action": "show_message", "text": "Bạn nhặt bình hóa chất Xanh. Nó phát ra ánh sáng dịu nhẹ." }
+        ]
+      }
+    },
+    {
+      "id": "red_chemical",
+      "type": "collectible",
+      "name": "Bình hóa chất Đỏ",
+      "description": "Bình hóa chất phát sáng đỏ.",
+      "position": { "x": 30, "y": 55, "width": 6, "height": 10 },
+      "sprite": null,
+      "tooltip": "Bình hóa chất phát sáng đỏ",
+      "visible_condition": null,
+      "on_collect": {
+        "action": "multi",
+        "actions": [
+          {
+            "action": "add_to_inventory",
+            "item": {
+              "id": "red_chemical",
+              "name": "Hóa chất Đỏ",
+              "description": "Dung dịch đỏ nóng bỏng. Có thể pha chế với thứ khác?",
+              "icon": "🧫"
+            }
+          },
+          { "action": "show_message", "text": "Bạn nhặt bình hóa chất Đỏ. Cẩn thận — nó khá nóng!" }
+        ]
+      }
+    },
+    {
+      "id": "formula_board",
+      "type": "inspectable",
+      "name": "Bảng công thức",
+      "position": { "x": 40, "y": 10, "width": 18, "height": 22 },
+      "sprite": null,
+      "tooltip": "Bảng đen ghi công thức pha chế",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "multi",
+        "actions": [
+          { "action": "show_image", "image": "/assets/clues/formula_board.svg", "caption": "Công thức: Xanh + Đỏ = Dung dịch Tím → Đổ vào máy phát năng lượng" },
+          { "action": "set_flag", "key": "read_formula", "value": true }
+        ]
+      }
+    },
+    {
+      "id": "mixing_station",
+      "type": "interactable",
+      "name": "Trạm pha chế",
+      "position": { "x": 20, "y": 65, "width": 15, "height": 15 },
+      "sprite": null,
+      "tooltip": "Trạm pha chế — cần hóa chất để sử dụng",
+      "visible_condition": null,
+      "required_item": null,
+      "on_interact": {
+        "action": "check_flag",
+        "key": "mixed_purple",
+        "on_true": {
+          "action": "show_message",
+          "text": "Bạn đã pha chế xong dung dịch Tím. Hãy mang nó đến máy phát năng lượng!"
+        },
+        "on_false": {
+          "action": "check_inventory_all",
+          "item_ids": ["blue_chemical", "red_chemical"],
+          "on_true": {
+            "action": "multi",
+            "actions": [
+              { "action": "set_flag", "key": "mixed_purple", "value": true },
+              { "action": "remove_from_inventory", "item_id": "blue_chemical" },
+              { "action": "remove_from_inventory", "item_id": "red_chemical" },
+              {
+                "action": "add_to_inventory",
+                "item": {
+                  "id": "purple_solution",
+                  "name": "Dung dịch Tím",
+                  "description": "Hỗn hợp hoàn hảo. Đổ vào máy phát năng lượng để kích hoạt portal!",
+                  "icon": "💜"
+                }
+              },
+              { "action": "show_message", "text": "🔬 Bạn đổ hóa chất Xanh và Đỏ vào cùng nhau... POOF! Dung dịch chuyển sang màu tím rực rỡ!" }
+            ]
+          },
+          "on_false": {
+            "action": "show_message",
+            "text": "Trạm pha chế cần cả hóa chất Xanh lẫn Đỏ. Hãy tìm chúng quanh phòng thí nghiệm!"
+          }
+        }
+      }
+    },
+    {
+      "id": "generator",
+      "type": "interactable",
+      "name": "Máy phát năng lượng",
+      "position": { "x": 65, "y": 30, "width": 15, "height": 35 },
+      "sprite": null,
+      "tooltip": "Máy phát năng lượng — cần nhiên liệu để kích hoạt",
+      "visible_condition": null,
+      "required_item": "purple_solution",
+      "on_success": {
+        "action": "multi",
+        "actions": [
+          { "action": "set_flag", "key": "generator_on", "value": true },
+          { "action": "toggle_object_visibility", "target_id": "portal", "visible": true },
+          { "action": "show_message", "text": "⚡ Bạn đổ dung dịch Tím vào máy phát! Máy rung lên, ánh sáng tím phát ra dữ dội. Cổng Portal bắt đầu mở!!!" }
+        ]
+      },
+      "on_fail": {
+        "action": "check_flag",
+        "key": "generator_on",
+        "on_true": {
+          "action": "show_message",
+          "text": "Máy phát đang chạy. Cổng Portal đã mở — hãy bước vào!"
+        },
+        "on_false": {
+          "action": "show_message",
+          "text": "Máy phát cần nhiên liệu đặc biệt. Có lẽ dung dịch Tím từ trạm pha chế sẽ hoạt động?"
+        }
+      }
+    },
+    {
+      "id": "portal",
+      "type": "interactable",
+      "name": "Cổng Portal",
+      "position": { "x": 82, "y": 20, "width": 14, "height": 50 },
+      "sprite": null,
+      "tooltip": "Cổng Portal — lối thoát cuối cùng!",
+      "visible_condition": "generator_on",
+      "on_interact": {
+        "action": "multi",
+        "actions": [
+          { "action": "show_message", "text": "🌀 Bạn bước vào cổng Portal... Ánh sáng tím bao trùm mọi thứ. Bạn đã thoát khỏi bóng tối! 🎉" },
+          { "action": "win_level" }
+        ]
+      }
+    },
+    {
+      "id": "monitor_screen",
+      "type": "inspectable",
+      "name": "Màn hình giám sát",
+      "position": { "x": 50, "y": 50, "width": 10, "height": 12 },
+      "sprite": null,
+      "tooltip": "Màn hình đang nhấp nháy...",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "show_message",
+        "text": "Màn hình hiển thị: 'CẢNH BÁO: Cổng Portal cần năng lượng tím (Purple Energy) để kích hoạt. Pha chế theo công thức trên bảng.'"
+      }
+    },
+    {
+      "id": "broken_robot",
+      "type": "inspectable",
+      "name": "Robot hỏng",
+      "position": { "x": 3, "y": 60, "width": 8, "height": 15 },
+      "sprite": null,
+      "tooltip": "Một robot cũ nằm bất động",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "show_message",
+        "text": "Robot đã hỏng từ lâu. Trên ngực nó khắc dòng chữ: 'Hãy pha Xanh với Đỏ để tạo chìa khóa năng lượng.'"
+      }
+    },
+    {
+      "id": "lab_notes",
+      "type": "inspectable",
+      "name": "Ghi chú phòng thí nghiệm",
+      "position": { "x": 88, "y": 75, "width": 8, "height": 8 },
+      "sprite": null,
+      "tooltip": "Tập ghi chú rải trên sàn",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "show_message",
+        "text": "Ghi chú viết nguệch ngoạc: 'Ngày X: Thí nghiệm thành công! Portal hoạt động với năng lượng tím. Nhưng nó chỉ mở một chiều... Nếu ai đó đọc được điều này, hãy cẩn thận.'"
+      }
+    }
+  ],
+  "hints": [
+    "Tìm 2 bình hóa chất (Xanh và Đỏ) quanh phòng thí nghiệm.",
+    "Đọc bảng công thức trên tường để biết cách pha chế. Mang cả 2 bình đến trạm pha chế.",
+    "Sau khi pha được dung dịch Tím, chọn nó trong inventory rồi click vào máy phát năng lượng.",
+    "Khi cổng Portal mở, hãy bước vào để chiến thắng!"
+  ],
+  "next_scene": null
+}

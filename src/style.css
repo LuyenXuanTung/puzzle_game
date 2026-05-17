@@ -14,6 +14,12 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  body {
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
   ::selection {
     background-color: rgba(103, 58, 183, 0.4);
     color: #fef3e2;
@@ -33,6 +39,13 @@
   ::-webkit-scrollbar-thumb:hover {
     background: #59668b;
   }
+
+  /* Focus ring for accessibility */
+  *:focus-visible {
+    outline: 2px solid rgba(103, 58, 183, 0.5);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 @layer components {
@@ -41,6 +54,7 @@
     @apply relative w-full h-screen overflow-hidden;
     max-width: 100vw;
     max-height: 100vh;
+    background: #060d1f;
   }
 
   .game-scene {
@@ -71,6 +85,27 @@
            text-white shadow-glow-sm
            hover:shadow-glow-md hover:scale-105 hover:from-mystic-500 hover:to-mystic-700
            active:scale-95;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn-primary::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      105deg,
+      transparent 40%,
+      rgba(255, 255, 255, 0.06) 45%,
+      rgba(255, 255, 255, 0.06) 55%,
+      transparent 60%
+    );
+    transform: translateX(-100%);
+    transition: transform 0.6s ease;
+  }
+
+  .btn-primary:hover::after {
+    transform: translateX(100%);
   }
 
   .btn-secondary {
@@ -97,28 +132,32 @@
   }
 
   .object-hitbox:hover {
-    filter: drop-shadow(0 0 12px rgba(246, 152, 16, 0.6));
-  }
-
-  .object-hitbox--collectible:hover {
-    @apply animate-pulse-glow;
+    filter: drop-shadow(0 0 12px rgba(246, 152, 16, 0.4));
   }
 
   .object-hitbox--inspectable:hover {
-    filter: drop-shadow(0 0 12px rgba(103, 58, 183, 0.7));
+    filter: drop-shadow(0 0 12px rgba(103, 58, 183, 0.5));
+  }
+
+  .object-hitbox--interactable:hover {
+    filter: drop-shadow(0 0 8px rgba(180, 190, 210, 0.3));
   }
 
   /* ---- Overlay / Backdrop ---- */
   .overlay-backdrop {
     @apply fixed inset-0 z-40 flex items-center justify-center;
-    background: rgba(0, 0, 0, 0.7);
-    backdrop-filter: blur(4px);
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
   }
 
   /* ---- Dialog Box ---- */
   .dialog-box {
     @apply glass-card p-6 max-w-lg w-full mx-4 z-50 animate-scale-in;
-    border-color: rgba(103, 58, 183, 0.3);
+    border-color: rgba(103, 58, 183, 0.25);
+    box-shadow:
+      0 0 40px rgba(103, 58, 183, 0.08),
+      0 16px 48px rgba(0, 0, 0, 0.4);
   }
 
   /* ---- Inventory Slot ---- */
@@ -131,6 +170,7 @@
 
   .inventory-slot:hover {
     @apply border-mystic-500/60 shadow-glow-sm;
+    transform: translateY(-2px);
   }
 
   .inventory-slot--selected {
@@ -138,24 +178,30 @@
   }
 
   .inventory-slot--empty {
-    @apply cursor-default opacity-40;
+    @apply cursor-default opacity-30;
     border-style: dashed;
+  }
+
+  .inventory-slot--empty:hover {
+    transform: none;
+    border-color: inherit;
+    box-shadow: none;
   }
 
   /* ---- Tooltip ---- */
   .tooltip {
     @apply absolute z-50 px-3 py-1.5 rounded-md text-xs font-medium
            pointer-events-none animate-fade-in;
-    background: rgba(10, 17, 40, 0.9);
-    border: 1px solid rgba(103, 58, 183, 0.3);
+    background: rgba(10, 17, 40, 0.92);
+    border: 1px solid rgba(103, 58, 183, 0.25);
     color: #d1c4e9;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   }
 
   /* ---- Title Text ---- */
   .title-glow {
     @apply font-display text-transparent bg-clip-text
            bg-gradient-to-r from-mystic-400 via-mystic-500 to-ember-500;
-    text-shadow: 0 0 40px rgba(246, 152, 16, 0.3);
     filter: drop-shadow(0 0 20px rgba(246, 152, 16, 0.2));
   }
 }
@@ -192,9 +238,53 @@
       0deg,
       transparent,
       transparent 2px,
-      rgba(0, 0, 0, 0.05) 2px,
-      rgba(0, 0, 0, 0.05) 4px
+      rgba(0, 0, 0, 0.04) 2px,
+      rgba(0, 0, 0, 0.04) 4px
     );
     pointer-events: none;
   }
+}
+
+/* ============================================
+   GLOBAL TRANSITIONS
+   ============================================ */
+
+/* Fade */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.35s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+/* Slide up */
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.slide-up-enter-from {
+  opacity: 0;
+  transform: translateY(20px);
+}
+.slide-up-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* Scale in */
+.scale-in-enter-active {
+  transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scale-in-leave-active {
+  transition: all 0.2s ease-in;
+}
+.scale-in-enter-from {
+  opacity: 0;
+  transform: scale(0.92);
+}
+.scale-in-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
 }

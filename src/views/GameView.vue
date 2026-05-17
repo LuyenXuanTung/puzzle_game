@@ -4,6 +4,8 @@ import { useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/gameStore'
 import { useInventoryStore } from '@/stores/inventoryStore'
 import { useGameEngine } from '@/composables/useGameEngine'
+import { useAutoSave } from '@/composables/useAutoSave'
+import { useAudio } from '@/composables/useAudio'
 
 // Engine components
 import GameScene from '@/components/engine/GameScene.vue'
@@ -12,9 +14,13 @@ import GameScene from '@/components/engine/GameScene.vue'
 import InventoryBar from '@/components/ui/InventoryBar.vue'
 import DialogBox from '@/components/ui/DialogBox.vue'
 import CodeLockInput from '@/components/ui/CodeLockInput.vue'
+import RiddleInput from '@/components/ui/RiddleInput.vue'
+import SlotPuzzleInput from '@/components/ui/SlotPuzzleInput.vue'
 import ImageViewer from '@/components/ui/ImageViewer.vue'
 import HintButton from '@/components/ui/HintButton.vue'
 import LevelCompleteOverlay from '@/components/ui/LevelCompleteOverlay.vue'
+import ItemCursor from '@/components/ui/ItemCursor.vue'
+import ToastNotification from '@/components/ui/ToastNotification.vue'
 
 const router = useRouter()
 const gameStore = useGameStore()
@@ -39,6 +45,13 @@ const {
 } = useGameEngine()
 
 const codeLockRef = ref(null)
+const riddleRef = ref(null)
+const slotPuzzleRef = ref(null)
+const toastRef = ref(null)
+const { playSuccess, playError } = useAudio()
+
+// Initialize auto-save system
+const { saveNow } = useAutoSave()
 
 // ── Lifecycle ──
 
@@ -74,10 +87,26 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  if (playTimeInterval) clearInterval(playTimeInterval)
-  gameStore.updatePlayTime()
-  gameStore.saveToLocalStorage()
+  if (playTimeInterval) clearTimeout(playTimeInterval)
+  saveNow()
 })
+
+// ── Watch inventory changes for toast ──
+watch(
+  () => inventoryStore.items.length,
+  (newLen, oldLen) => {
+    if (newLen > oldLen) {
+      const lastItem = inventoryStore.items[inventoryStore.items.length - 1]
+      if (lastItem && toastRef.value) {
+        toastRef.value.show({
+          text: `Đã nhặt: ${lastItem.name}`,
+          icon: lastItem.icon || '📦',
+          type: 'collect',
+        })
+      }
+    }
+  }
+)
 
 // ── Object Click Handler ──
 
@@ -85,7 +114,7 @@ function onObjectClick(obj) {
   handleObjectClick(obj)
 }
 
-// ── Code Lock Handlers ──
+// ── Code Lock / Riddle Handlers ──
 
 function onCodeSubmit(code) {
   const correct = handleInputSubmit(code)
@@ -94,6 +123,30 @@ function onCodeSubmit(code) {
     setTimeout(() => dismissInput(), 800)
   } else {
     codeLockRef.value?.showWrongFeedback()
+  }
+}
+
+function onRiddleSubmit(answer) {
+  const correct = handleInputSubmit(answer)
+  if (correct) {
+    playSuccess()
+    riddleRef.value?.showSuccessFeedback()
+    setTimeout(() => dismissInput(), 800)
+  } else {
+    playError()
+    riddleRef.value?.showWrongFeedback()
+  }
+}
+
+function onSlotPuzzleSubmit(answer) {
+  const correct = handleInputSubmit(answer)
+  if (correct) {
+    playSuccess()
+    slotPuzzleRef.value?.showSuccessFeedback()
+    setTimeout(() => dismissInput(), 800)
+  } else {
+    playError()
+    slotPuzzleRef.value?.showWrongFeedback()
   }
 }
 
@@ -111,6 +164,7 @@ function onReplay() {
     // Clear flags and inventory for replay
     gameStore.flags = {}
     gameStore.collectedItems = []
+    gameStore.visibilityOverrides = {}
     inventoryStore.clearInventory()
     gameStore.startTime = Date.now()
     gameStore.lastTimeCheck = Date.now()
@@ -122,8 +176,7 @@ function onReplay() {
 }
 
 function onBackToMenu() {
-  gameStore.saveToLocalStorage()
-  inventoryStore.saveToLocalStorage()
+  saveNow()
   router.push('/')
 }
 
@@ -158,17 +211,20 @@ onUnmounted(() => {
         v-if="isLoadingScene"
         class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-abyss-950"
       >
-        <div class="animate-pulse-glow w-16 h-16 rounded-full bg-mystic-600/20 flex items-center justify-center mb-6">
+        <div class="loading-orb">
           <span class="text-3xl">🔮</span>
         </div>
-        <p class="text-fog-400 text-sm tracking-widest uppercase animate-fade-in">
+        <p class="text-fog-400 text-sm tracking-widest uppercase mt-6 animate-fade-in">
           Đang tải màn chơi...
         </p>
+        <div class="loading-bar mt-4">
+          <div class="loading-bar__fill"></div>
+        </div>
       </div>
     </Transition>
 
     <!-- Game Scene -->
-    <Transition name="fade" mode="out-in">
+    <Transition name="scene">
       <GameScene
         v-if="currentScene && !isLoadingScene"
         :key="currentScene.scene_id"
@@ -187,7 +243,7 @@ onUnmounted(() => {
     >
       <div class="flex items-center justify-between px-4 py-3">
         <!-- Scene title -->
-        <div class="glass-card px-4 py-2 pointer-events-auto flex items-center gap-3">
+        <div class="glass-card px-4 py-2 pointer-events-auto flex items-center gap-3 top-bar-card">
           <span class="text-mystic-400 text-sm font-mono">
             {{ gameStore.formattedPlayTime }}
           </span>
@@ -211,6 +267,9 @@ onUnmounted(() => {
       </div>
     </div>
 
+    <!-- Toast Notifications -->
+    <ToastNotification ref="toastRef" />
+
     <!-- Hint Button -->
     <HintButton
       v-if="currentScene && !isLoadingScene"
@@ -221,6 +280,9 @@ onUnmounted(() => {
     <InventoryBar
       v-if="currentScene && !isLoadingScene"
     />
+
+    <!-- Item Cursor (follows mouse when item selected) -->
+    <ItemCursor />
 
     <!-- Dialog Box -->
     <DialogBox
@@ -239,6 +301,22 @@ onUnmounted(() => {
       ref="codeLockRef"
       :config="activeInput"
       @submit="onCodeSubmit"
+      @close="dismissInput"
+    />
+
+    <!-- Riddle Text Input -->
+    <RiddleInput
+      ref="riddleRef"
+      :config="activeInput"
+      @submit="onRiddleSubmit"
+      @close="dismissInput"
+    />
+
+    <!-- Slot Puzzle Input -->
+    <SlotPuzzleInput
+      ref="slotPuzzleRef"
+      :config="activeInput"
+      @submit="onSlotPuzzleSubmit"
       @close="dismissInput"
     />
 
@@ -277,3 +355,81 @@ onUnmounted(() => {
     </Transition>
   </div>
 </template>
+
+<style scoped>
+/* Loading orb */
+.loading-orb {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: rgba(103, 58, 183, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: orbPulse 2s ease-in-out infinite;
+}
+
+@keyframes orbPulse {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(103, 58, 183, 0.2);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(103, 58, 183, 0.4);
+    transform: scale(1.05);
+  }
+}
+
+/* Loading bar */
+.loading-bar {
+  width: 120px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 1px;
+  overflow: hidden;
+}
+
+.loading-bar__fill {
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(103, 58, 183, 0.6), transparent);
+  animation: loadingSlide 1.2s ease-in-out infinite;
+}
+
+@keyframes loadingSlide {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(350%); }
+}
+
+/* Scene transition */
+.scene-enter-active {
+  transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.scene-leave-active {
+  transition: all 0.4s ease-in;
+}
+.scene-enter-from {
+  opacity: 0;
+  filter: brightness(0);
+}
+.scene-leave-to {
+  opacity: 0;
+  filter: brightness(0);
+}
+
+/* Top bar card subtle animation */
+.top-bar-card {
+  animation: slideDown 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+</style>

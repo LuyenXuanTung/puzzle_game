@@ -2,9 +2,11 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/gameStore'
+import { useInventoryStore } from '@/stores/inventoryStore'
 
 const router = useRouter()
 const gameStore = useGameStore()
+const inventoryStore = useInventoryStore()
 
 // Level definitions for the selector
 const levels = ref([
@@ -52,9 +54,22 @@ function isLevelCompleted(level) {
 
 function selectLevel(level) {
   if (!isLevelUnlocked(level)) return
-  gameStore.setLevel(level.id)
-  gameStore.changeScene(level.sceneId)
-  gameStore.isPlaying = true
+
+  // If selecting a level that's different from current state,
+  // reset relevant state for that level but keep completedScenes
+  const keepCompleted = [...gameStore.completedScenes]
+
+  gameStore.startNewGame()
+  gameStore.completedScenes = keepCompleted
+  gameStore.currentLevel = level.id
+  gameStore.currentSceneId = level.sceneId
+
+  // Clear inventory for the new level
+  inventoryStore.clearInventory()
+
+  gameStore.saveToLocalStorage()
+  inventoryStore.saveToLocalStorage()
+
   router.push('/play')
 }
 
@@ -68,6 +83,20 @@ function getDifficultyColor(difficulty) {
     case 'Trung bình': return 'text-mystic-400'
     case 'Khó': return 'text-ember-400'
     default: return 'text-fog-400'
+  }
+}
+
+function getBestTime(level) {
+  try {
+    const key = `escape_shadows_best_${level.sceneId}`
+    const raw = localStorage.getItem(key)
+    if (!raw) return null
+    const data = JSON.parse(raw)
+    const mins = Math.floor(data.time / 60)
+    const secs = data.time % 60
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+  } catch {
+    return null
   }
 }
 
@@ -136,6 +165,9 @@ onMounted(() => {
               </span>
               <span class="text-fog-500">
                 {{ level.steps }} bước giải
+              </span>
+              <span v-if="getBestTime(level)" class="text-mystic-400">
+                ⏱ Kỷ lục: {{ getBestTime(level) }}
               </span>
             </div>
           </div>

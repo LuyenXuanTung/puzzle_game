@@ -6,7 +6,7 @@ import { RouterView } from 'vue-router'
   <div id="game-root" class="game-viewport">
     <RouterView v-slot="{ Component, route }">
       <Transition
-        :name="route.meta.transition || 'fade'"
+        :name="route.meta.transition || 'page'"
         mode="out-in"
       >
         <component :is="Component" :key="route.path" />
@@ -16,27 +16,35 @@ import { RouterView } from 'vue-router'
 </template>
 
 <style>
-/* Route transition: fade */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.4s ease;
+/* Page transition: fade through black */
+.page-enter-active {
+  transition: opacity 0.4s ease 0.1s;
 }
-.fade-enter-from,
-.fade-leave-to {
+.page-leave-active {
+  transition: opacity 0.3s ease;
+}
+.page-enter-from {
+  opacity: 0;
+}
+.page-leave-to {
   opacity: 0;
 }
 
-/* Route transition: slide-up */
-.slide-up-enter-active,
-.slide-up-leave-active {
-  transition: all 0.4s ease;
-}
-.slide-up-enter-from {
-  opacity: 0;
-  transform: translateY(30px);
-}
-.slide-up-leave-to {
-  opacity: 0;
-  transform: translateY(-30px);
+/* Ambient float animation for particles */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0px) translateX(0px);
+    opacity: var(--particle-opacity, 0.3);
+  }
+  25% {
+    transform: translateY(-20px) translateX(5px);
+  }
+  50% {
+    transform: translateY(-10px) translateX(-5px);
+    opacity: calc(var(--particle-opacity, 0.3) * 0.5);
+  }
+  75% {
+    transform: translateY(-25px) translateX(3px);
+  }
 }
 </style>

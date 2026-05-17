@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useGameStore } from '@/stores/gameStore'
 import { useInventoryStore } from '@/stores/inventoryStore'
@@ -11,6 +11,16 @@ const inventoryStore = useInventoryStore()
 const hasSave = ref(false)
 const showConfirmNewGame = ref(false)
 const particlesReady = ref(false)
+
+// Save summary for Continue button preview
+const saveSummary = computed(() => gameStore.saveDataSummary)
+
+// Level name mapping
+const levelNames = {
+  room_01: 'Căn Phòng Tối',
+  library_01: 'Thư Viện Bỏ Hoang',
+  lab_01: 'Phòng Thí Nghiệm',
+}
 
 // Floating particles data
 const particles = ref([])
@@ -42,6 +52,7 @@ function startNewGame() {
 }
 
 function confirmNewGame() {
+  showConfirmNewGame.value = false
   gameStore.startNewGame()
   inventoryStore.clearInventory()
   inventoryStore.clearSaveData()
@@ -55,7 +66,12 @@ function continueGame() {
 }
 
 function goToLevelSelect() {
+  gameStore.loadFromLocalStorage()
   router.push('/levels')
+}
+
+function getSceneName(sceneId) {
+  return levelNames[sceneId] || sceneId
 }
 </script>
 
@@ -99,7 +115,7 @@ function goToLevelSelect() {
       </div>
 
       <!-- Menu Buttons -->
-      <div class="flex flex-col items-center gap-4 w-64">
+      <div class="flex flex-col items-center gap-4 w-72">
         
         <!-- New Game -->
         <button
@@ -111,14 +127,39 @@ function goToLevelSelect() {
         </button>
 
         <!-- Continue (only if save exists) -->
-        <button
-          v-if="hasSave"
-          id="btn-continue"
-          class="btn-secondary w-full text-center"
-          @click="continueGame"
-        >
-          ▶️ Tiếp tục
-        </button>
+        <div v-if="hasSave" class="w-full">
+          <button
+            id="btn-continue"
+            class="btn-secondary w-full text-center"
+            @click="continueGame"
+          >
+            ▶️ Tiếp tục
+          </button>
+
+          <!-- Save summary card -->
+          <div
+            v-if="saveSummary"
+            class="mt-2 px-4 py-3 rounded-lg border border-fog-700/30 text-left"
+            style="background: rgba(10, 17, 40, 0.4);"
+          >
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-fog-300 text-xs font-medium">
+                Màn {{ saveSummary.level }}: {{ getSceneName(saveSummary.sceneId) }}
+              </span>
+              <span
+                v-if="saveSummary.isComplete"
+                class="text-green-400 text-xs"
+              >✅ Hoàn thành</span>
+            </div>
+            <div class="flex items-center gap-4 text-xs text-fog-500">
+              <span>⏱ {{ saveSummary.playTime }}</span>
+              <span>🏆 {{ saveSummary.completedCount }} màn đã qua</span>
+            </div>
+            <div v-if="saveSummary.savedAt" class="text-xs text-fog-600 mt-1">
+              💾 Lưu lúc {{ saveSummary.savedAt }}
+            </div>
+          </div>
+        </div>
 
         <!-- Level Select -->
         <button
@@ -139,11 +180,26 @@ function goToLevelSelect() {
     <!-- Confirm New Game Modal -->
     <Transition name="fade">
       <div v-if="showConfirmNewGame" class="overlay-backdrop" @click.self="showConfirmNewGame = false">
-        <div class="dialog-box text-center">
+        <div class="dialog-box text-center max-w-sm">
           <h2 class="text-xl font-semibold text-mystic-300 mb-3">⚠️ Bắt đầu lại?</h2>
-          <p class="text-fog-300 text-sm mb-6">
-            Tiến trình hiện tại sẽ bị xóa. Bạn có chắc chắn muốn bắt đầu trò chơi mới?
+          <p class="text-fog-300 text-sm mb-4">
+            Tiến trình hiện tại sẽ bị xóa hoàn toàn.
           </p>
+
+          <!-- Show what will be lost -->
+          <div
+            v-if="saveSummary"
+            class="mb-5 px-4 py-3 rounded-lg text-left text-xs"
+            style="background: rgba(220, 38, 38, 0.08); border: 1px solid rgba(220, 38, 38, 0.2);"
+          >
+            <p class="text-ember-400 font-medium mb-1">Sẽ bị xóa:</p>
+            <ul class="text-fog-400 space-y-0.5 list-disc list-inside">
+              <li>Màn {{ saveSummary.level }} — {{ getSceneName(saveSummary.sceneId) }}</li>
+              <li>{{ saveSummary.completedCount }} màn đã hoàn thành</li>
+              <li>{{ saveSummary.playTime }} thời gian chơi</li>
+            </ul>
+          </div>
+
           <div class="flex gap-3 justify-center">
             <button class="btn-danger" @click="confirmNewGame">
               Xóa & Bắt đầu mới

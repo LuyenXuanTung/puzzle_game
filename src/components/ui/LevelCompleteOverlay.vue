@@ -34,10 +34,10 @@ const stars = computed(() => {
 
         <!-- Title -->
         <h2 class="text-2xl font-display title-glow mb-2">
-          Hoàn thành!
+          {{ hasNextScene ? 'Hoàn thành!' : 'CHIẾN THẮNG TRÒ CHƠI!' }}
         </h2>
         <p v-if="title" class="text-fog-400 text-sm mb-6">
-          {{ title }}
+          {{ hasNextScene ? title : 'Bạn đã xuất sắc vượt qua mọi thử thách!' }}
         </p>
 
         <!-- Stars -->

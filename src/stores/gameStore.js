@@ -18,6 +18,10 @@ export const useGameStore = defineStore('game', {
     // Scene IDs that have been completed
     completedScenes: [],
 
+    // Object visibility overrides — persisted across refresh
+    // Key: objectId, Value: boolean
+    visibilityOverrides: {},
+
     // Timing
     startTime: null,
     totalPlayTime: 0, // in seconds
@@ -69,6 +73,41 @@ export const useGameStore = defineStore('game', {
       const secs = state.totalPlayTime % 60
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
     },
+
+    /**
+     * Get save data summary for display on MainMenu
+     * Returns null if no save data exists.
+     */
+    saveDataSummary: () => {
+      try {
+        const raw = localStorage.getItem('escape_shadows_save')
+        if (!raw) return null
+
+        const data = JSON.parse(raw)
+        if (!data.isPlaying && !data.isGameComplete) return null
+
+        const level = data.currentLevel ?? 1
+        const mins = Math.floor((data.totalPlayTime ?? 0) / 60)
+        const secs = (data.totalPlayTime ?? 0) % 60
+        const playTime = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`
+        const completedCount = (data.completedScenes ?? []).length
+        const savedAt = data.savedAt ? new Date(data.savedAt) : null
+        const savedAtText = savedAt
+          ? savedAt.toLocaleDateString('vi-VN') + ' ' + savedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+          : null
+
+        return {
+          level,
+          playTime,
+          completedCount,
+          savedAt: savedAtText,
+          sceneId: data.currentSceneId,
+          isComplete: data.isGameComplete ?? false,
+        }
+      } catch {
+        return null
+      }
+    },
   },
 
   actions: {
@@ -81,6 +120,7 @@ export const useGameStore = defineStore('game', {
       this.flags = {}
       this.collectedItems = []
       this.completedScenes = []
+      this.visibilityOverrides = {}
       this.startTime = Date.now()
       this.lastTimeCheck = Date.now()
       this.totalPlayTime = 0
@@ -96,7 +136,6 @@ export const useGameStore = defineStore('game', {
      */
     setFlag(key, value = true) {
       this.flags[key] = value
-      this.saveToLocalStorage()
     },
 
     /**
@@ -104,7 +143,6 @@ export const useGameStore = defineStore('game', {
      */
     changeScene(sceneId) {
       this.currentSceneId = sceneId
-      this.saveToLocalStorage()
     },
 
     /**
@@ -113,7 +151,6 @@ export const useGameStore = defineStore('game', {
     markSceneComplete(sceneId) {
       if (!this.completedScenes.includes(sceneId)) {
         this.completedScenes.push(sceneId)
-        this.saveToLocalStorage()
       }
     },
 
@@ -123,7 +160,6 @@ export const useGameStore = defineStore('game', {
     markItemCollected(itemId) {
       if (!this.collectedItems.includes(itemId)) {
         this.collectedItems.push(itemId)
-        this.saveToLocalStorage()
       }
     },
 
@@ -132,7 +168,13 @@ export const useGameStore = defineStore('game', {
      */
     setLevel(level) {
       this.currentLevel = level
-      this.saveToLocalStorage()
+    },
+
+    /**
+     * Save a visibility override for an object
+     */
+    setVisibilityOverride(objectId, visible) {
+      this.visibilityOverrides[objectId] = visible
     },
 
     /**
@@ -140,7 +182,6 @@ export const useGameStore = defineStore('game', {
      */
     useHint() {
       this.hintsUsed++
-      this.saveToLocalStorage()
     },
 
     /**
@@ -189,6 +230,7 @@ export const useGameStore = defineStore('game', {
         flags: { ...this.flags },
         collectedItems: [...this.collectedItems],
         completedScenes: [...this.completedScenes],
+        visibilityOverrides: { ...this.visibilityOverrides },
         startTime: this.startTime,
         totalPlayTime: this.totalPlayTime,
         hintsUsed: this.hintsUsed,
@@ -218,6 +260,7 @@ export const useGameStore = defineStore('game', {
         this.flags = data.flags ?? {}
         this.collectedItems = data.collectedItems ?? []
         this.completedScenes = data.completedScenes ?? []
+        this.visibilityOverrides = data.visibilityOverrides ?? {}
         this.startTime = data.startTime
         this.totalPlayTime = data.totalPlayTime ?? 0
         this.lastTimeCheck = Date.now()

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 200">
+  <rect width="400" height="200" rx="10" fill="#2a1810" stroke="#8b6914" stroke-width="2"/>
+  <!-- Aged paper texture -->
+  <rect x="15" y="15" width="370" height="170" rx="6" fill="#f5e6c8" opacity="0.9"/>
+  <rect x="15" y="15" width="370" height="170" rx="6" fill="url(#aged)" opacity="0.15"/>
+  <defs>
+    <pattern id="aged" width="4" height="4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="0.5" fill="#8b7355"/>
+    </pattern>
+  </defs>
+  <!-- Title -->
+  <text x="200" y="55" text-anchor="middle" font-family="serif" font-size="18" fill="#4a3520" font-style="italic">
+    Lời tiên tri cổ xưa:
+  </text>
+  <!-- Symbols with order -->
+  <text x="100" y="110" text-anchor="middle" font-size="42">☀️</text>
+  <text x="200" y="110" text-anchor="middle" font-size="42">🌙</text>
+  <text x="300" y="110" text-anchor="middle" font-size="42">⭐</text>
+  <!-- Order numbers -->
+  <text x="100" y="145" text-anchor="middle" font-family="serif" font-size="16" fill="#6b4423" font-weight="bold">1</text>
+  <text x="200" y="145" text-anchor="middle" font-family="serif" font-size="16" fill="#6b4423" font-weight="bold">2</text>
+  <text x="300" y="145" text-anchor="middle" font-family="serif" font-size="16" fill="#6b4423" font-weight="bold">3</text>
+  <!-- Bottom text -->
+  <text x="200" y="175" text-anchor="middle" font-family="serif" font-size="13" fill="#7a5c3a" font-style="italic">
+    "Mặt trời dẫn đường, Mặt trăng soi lối, Ngôi sao mở cửa"
+  </text>
+</svg>

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, nextTick, computed, watch, onMounted } from 'vue'
+import { useAudio } from '@/composables/useAudio'
 
 const props = defineProps({
   /** Input config from action system */
@@ -10,6 +11,7 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['submit', 'close'])
+const { playSuccess, playError } = useAudio()
 
 const userInput = ref('')
 const inputRef = ref(null)
@@ -80,7 +82,17 @@ function onSubmit() {
 
 function handleSubmit() {
   if (userInput.value.length < codeLength.value) return
-  emit('submit', userInput.value)
+  
+  const isCorrect = String(userInput.value) === String(props.config.answer)
+  
+  if (isCorrect) {
+    playSuccess()
+    showSuccessFeedback()
+    setTimeout(() => emit('submit', userInput.value), 800)
+  } else {
+    playError()
+    showWrongFeedback()
+  }
 }
 
 function onKeydown(e) {

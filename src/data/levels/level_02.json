@@ -1,0 +1,188 @@
+{
+  "scene_id": "library_01",
+  "title": "Thư Viện Bỏ Hoang",
+  "background_image": "/assets/images/library.png",
+  "ambient_text": "Bạn bước vào một thư viện cổ đầy bụi. Ánh nến lung linh chiếu lên những kệ sách rêu mốc. Một bệ đá bí ẩn nằm giữa phòng...",
+  "objects": [
+    {
+      "id": "red_book",
+      "type": "inspectable",
+      "name": "Cuốn sách đỏ",
+      "position": { "x": 10, "y": 28, "width": 12, "height": 16 },
+      "sprite": null,
+      "tooltip": "Một cuốn sách bìa đỏ nổi bật trên kệ",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "multi",
+        "actions": [
+          { "action": "show_image", "image": "/assets/clues/book_prophecy.svg", "caption": "Lời tiên tri: Mặt trời dẫn đường, Mặt trăng soi lối, Ngôi sao mở cửa" },
+          { "action": "set_flag", "key": "read_prophecy", "value": true },
+          { "action": "show_message", "text": "Bạn đọc được lời tiên tri cổ xưa. Có vẻ cần tìm 3 biểu tượng và đặt chúng đúng thứ tự..." }
+        ]
+      }
+    },
+    {
+      "id": "sun_symbol",
+      "type": "collectible",
+      "name": "Biểu tượng Mặt Trời",
+      "description": "Một đĩa vàng khắc hình mặt trời.",
+      "position": { "x": 3, "y": 65, "width": 10, "height": 12 },
+      "sprite": null,
+      "tooltip": "Ánh sáng phản chiếu từ thứ gì đó trên sàn...",
+      "visible_condition": null,
+      "on_collect": {
+        "action": "multi",
+        "actions": [
+          {
+            "action": "add_to_inventory",
+            "item": {
+              "id": "sun_symbol",
+              "name": "Biểu tượng Mặt Trời",
+              "description": "Đĩa vàng khắc hình mặt trời. Đặt lên bệ đá?",
+              "icon": "☀️"
+            }
+          },
+          { "action": "show_message", "text": "Bạn nhặt được biểu tượng Mặt Trời! Nó lấp lánh dưới ánh nến." }
+        ]
+      }
+    },
+    {
+      "id": "moon_symbol",
+      "type": "collectible",
+      "name": "Biểu tượng Mặt Trăng",
+      "description": "Một đĩa bạc khắc hình mặt trăng.",
+      "position": { "x": 72, "y": 22, "width": 10, "height": 12 },
+      "sprite": null,
+      "tooltip": "Có gì đó sáng ẩn sau kệ sách...",
+      "visible_condition": null,
+      "on_collect": {
+        "action": "multi",
+        "actions": [
+          {
+            "action": "add_to_inventory",
+            "item": {
+              "id": "moon_symbol",
+              "name": "Biểu tượng Mặt Trăng",
+              "description": "Đĩa bạc khắc hình trăng lưỡi liềm. Đặt lên bệ đá?",
+              "icon": "🌙"
+            }
+          },
+          { "action": "show_message", "text": "Bạn nhặt được biểu tượng Mặt Trăng! Nó tỏa ra ánh sáng bạc nhẹ." }
+        ]
+      }
+    },
+    {
+      "id": "star_symbol",
+      "type": "collectible",
+      "name": "Biểu tượng Ngôi Sao",
+      "description": "Một mảnh pha lê hình ngôi sao.",
+      "position": { "x": 52, "y": 75, "width": 10, "height": 12 },
+      "sprite": null,
+      "tooltip": "Ánh sáng lấp lánh dưới đống giấy cũ...",
+      "visible_condition": "read_prophecy",
+      "on_collect": {
+        "action": "multi",
+        "actions": [
+          {
+            "action": "add_to_inventory",
+            "item": {
+              "id": "star_symbol",
+              "name": "Biểu tượng Ngôi Sao",
+              "description": "Pha lê trong suốt hình ngôi sao. Đặt lên bệ đá?",
+              "icon": "⭐"
+            }
+          },
+          { "action": "show_message", "text": "Bạn tìm thấy biểu tượng Ngôi Sao! Nó ẩn dưới đống giấy cũ." }
+        ]
+      }
+    },
+    {
+      "id": "stone_pedestal",
+      "type": "interactable",
+      "name": "Bệ đá cổ",
+      "position": { "x": 38, "y": 45, "width": 20, "height": 20 },
+      "sprite": null,
+      "tooltip": "Bệ đá có 3 rãnh tròn — cần đặt biểu tượng",
+      "visible_condition": null,
+      "required_item": null,
+      "on_interact": {
+        "action": "check_flag",
+        "key": "pedestal_solved",
+        "on_true": {
+          "action": "show_message",
+          "text": "Bệ đá đã được kích hoạt. Cửa bí mật đã mở!"
+        },
+        "on_false": {
+          "action": "show_input",
+          "input_type": "slot_puzzle",
+          "prompt": "Đặt các biểu tượng vào bệ đá theo đúng thứ tự:",
+          "slots": 3,
+          "expected_items": ["sun_symbol", "moon_symbol", "star_symbol"],
+          "on_correct": {
+            "action": "multi",
+            "actions": [
+              { "action": "set_flag", "key": "pedestal_solved", "value": true },
+              { "action": "remove_from_inventory", "item_id": "sun_symbol" },
+              { "action": "remove_from_inventory", "item_id": "moon_symbol" },
+              { "action": "remove_from_inventory", "item_id": "star_symbol" },
+              { "action": "toggle_object_visibility", "target_id": "secret_door", "visible": true },
+              { "action": "show_message", "text": "✨ Bệ đá phát sáng! Ba biểu tượng khớp hoàn hảo. Một cánh cửa đá ẩn từ từ mở ra trên tường..." }
+            ]
+          },
+          "on_wrong": {
+            "action": "show_message",
+            "text": "❌ Chưa đúng vị trí hoặc còn thiếu biểu tượng. Hãy đọc lại lời tiên tri trong cuốn sách đỏ..."
+          }
+        }
+      }
+    },
+    {
+      "id": "secret_door",
+      "type": "interactable",
+      "name": "Cửa đá bí mật",
+      "position": { "x": 82, "y": 20, "width": 14, "height": 50 },
+      "sprite": null,
+      "tooltip": "Cửa đá bí mật — dẫn đến đâu?",
+      "visible_condition": "pedestal_solved",
+      "on_interact": {
+        "action": "multi",
+        "actions": [
+          { "action": "show_message", "text": "🚪 Bạn bước qua cánh cửa đá. Phía sau là một phòng thí nghiệm bí ẩn..." },
+          { "action": "win_level" }
+        ]
+      }
+    },
+    {
+      "id": "old_painting",
+      "type": "inspectable",
+      "name": "Bức tranh cũ",
+      "position": { "x": 28, "y": 18, "width": 10, "height": 14 },
+      "sprite": null,
+      "tooltip": "Một bức tranh phong cảnh cũ kỹ",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "show_message",
+        "text": "Bức tranh mô tả một khu rừng dưới ánh trăng. Phía dưới có dòng chữ mờ: \"Chỉ ánh sáng mới mở được cánh cửa bóng tối.\""
+      }
+    },
+    {
+      "id": "candle_stand",
+      "type": "inspectable",
+      "name": "Chân nến",
+      "position": { "x": 48, "y": 15, "width": 5, "height": 10 },
+      "sprite": null,
+      "tooltip": "Ngọn nến đang cháy yếu ớt",
+      "visible_condition": null,
+      "on_interact": {
+        "action": "show_message",
+        "text": "Ngọn nến lung linh, soi sáng vừa đủ cho bạn thấy những chi tiết trong phòng. Ai đã thắp nó?"
+      }
+    }
+  ],
+  "hints": [
+    "Tìm cuốn sách đỏ nổi bật trên kệ sách bên trái.",
+    "Có 3 biểu tượng ẩn quanh phòng: ☀️ 🌙 ⭐. Biểu tượng Ngôi Sao chỉ xuất hiện sau khi đọc sách.",
+    "Đáp án cho bệ đá: mặt trời, mặt trăng, ngôi sao (đúng thứ tự trong lời tiên tri)."
+  ],
+  "next_scene": "lab_01"
+}
